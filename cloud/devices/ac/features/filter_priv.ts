@@ -127,7 +127,7 @@ export class PrivFilter {
 
         this.dev.publishProperty('filterused', this.usedTime)
         this.dev.publishProperty('filterlife', this.lifeTime)
-        this.dev.publishProperty('filterchangeddate', changedDate)
+        this.dev.publishProperty('filterchangeddate', this.changedDate === 0 ? undefined : changedDate)
     }
 
     /** The entities, if the probe found a filter. */

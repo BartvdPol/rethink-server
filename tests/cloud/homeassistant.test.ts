@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { brokerTlsOptions } from '@/cloud/homeassistant'
+import { brokerTlsOptions, Connection } from '@/cloud/homeassistant'
 import { HAConfig } from '@/util/config'
 
 describe('brokerTlsOptions', () => {
@@ -52,4 +52,20 @@ describe('brokerTlsOptions', () => {
         assert.throws(() => brokerTlsOptions({ ...base, mqtt_cert_file: write('only.crt', 'CERT') }), /set together/)
         assert.throws(() => brokerTlsOptions({ ...base, mqtt_key_file: write('only.key', 'KEY') }), /set together/)
     })
+})
+
+test('publishProperty overwrites a retained date with the Home Assistant unknown payload', () => {
+    const calls: unknown[][] = []
+    const connection = Object.assign(Object.create(Connection.prototype), {
+        config: { rethink_prefix: 'rethink' },
+        client: { publish: (...args: unknown[]) => calls.push(args) },
+    }) as Connection
+
+    connection.publishProperty('device', 'filterchangeddate', '2026-05-04')
+    connection.publishProperty('device', 'filterchangeddate', undefined)
+
+    assert.deepEqual(calls, [
+        ['rethink/device/filterchangeddate', '2026-05-04', { retain: true }],
+        ['rethink/device/filterchangeddate', 'None', { retain: true }],
+    ])
 })
